@@ -21,10 +21,10 @@ config = "immediatelyfast-neoforge.mixins.json"
 
 [[dependencies.immediatelyfast]]
 modId = "minecraft"
-versionRange = "[26.3.0]"
+versionRange = "[26.4.0]"
 side = "CLIENT"
 
 [[dependencies.immediatelyfast]]
 modId = "neoforge"
-versionRange = "[26.3.0.0,26.4.0.0)"
+versionRange = "[26.4.0.0,26.5.0.0)"
 side = "CLIENT"

@@ -11,7 +11,6 @@
     "core.MixinDebugScreenEntries",
     "core.MixinMinecraft",
     "enhanced_batching.MixinRenderTypeFeatureRenderer_Group",
-    "enhanced_batching.MixinScissorState",
     "enhanced_batching.compat.iris.MixinIris_OuterWrappedRenderType",
     "enhanced_batching.compat.iris.MixinRenderTypeFeatureRenderer_Group",
     "fast_gui_layer_lookup.MixinGuiRenderState",
