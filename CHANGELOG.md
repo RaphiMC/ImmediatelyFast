@@ -1,1 +1,1 @@
-* Fixed crash on NeoForge
+* Added support for Minecraft 26.4
