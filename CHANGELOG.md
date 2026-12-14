@@ -1,1 +1,2 @@
-* Made sign atlas size configurable
+* Fixed config file handle leak
+* Fixed exception when closing unused buffers
