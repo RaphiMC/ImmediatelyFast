@@ -1,1 +1,2 @@
-* Fixed villager profession level layer render order
+* Fixed config file handle leak
+* Fixed exception when closing unused buffers
