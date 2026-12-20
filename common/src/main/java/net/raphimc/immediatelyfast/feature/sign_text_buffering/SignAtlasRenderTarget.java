@@ -29,13 +29,18 @@ import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.raphimc.immediatelyfast.ImmediatelyFast;
 import org.joml.Vector4f;
+import org.joml.Vector4fc;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.Supplier;
 
 public class SignAtlasRenderTarget extends TextureTarget implements AutoCloseable {
 
     public static final int ATLAS_SIZE = ImmediatelyFast.config.experimental_sign_atlas_size;
+    private static final Optional<Vector4fc> ZERO_COLOR = Optional.of(new Vector4f(0F));
+    private static final OptionalDouble ZERO_DEPTH = OptionalDouble.of(0D);
+    private static final Supplier<String> CLEAR_SLOT_LABEL = () -> "Clear sign atlas slot";
 
     private final int id;
     private final Identifier textureId;
@@ -101,11 +106,11 @@ public class SignAtlasRenderTarget extends TextureTarget implements AutoCloseabl
                 throw new UnsupportedOperationException("Cannot mark slot as free if it is not occupied");
             }
             this.occupied = false;
-            removeUnoccupiedSubSlots(this);
+            removeUnoccupiedSubSlots(this.parentSlot);
             try (RenderPass _ = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "Clear sign atlas slot", RenderPassLayouts.COLOR_DEPTH,
-                SignAtlasRenderTarget.this.getColorTextureView(), Optional.of(new Vector4f(0F)),
-                SignAtlasRenderTarget.this.getDepthTextureView(), OptionalDouble.of(0D),
+                CLEAR_SLOT_LABEL, RenderPassLayouts.COLOR_DEPTH,
+                SignAtlasRenderTarget.this.getColorTextureView(), ZERO_COLOR,
+                SignAtlasRenderTarget.this.getDepthTextureView(), ZERO_DEPTH,
                 new RenderPass.RenderArea(this.x, ATLAS_SIZE - this.y - this.height, this.width, this.height)
             )) {
             }
@@ -143,28 +148,20 @@ public class SignAtlasRenderTarget extends TextureTarget implements AutoCloseabl
             }
         }
 
-        private static void removeUnoccupiedSubSlots(final Slot slot) {
-            if (slot == null) {
-                return;
-            }
-            removeUnoccupiedSubSlots(slot.parentSlot);
-            final boolean subSlot1Unoccupied = slot.subSlot1 != null && !hasOccupiedSlot(slot.subSlot1);
-            final boolean subSlot2Unoccupied = slot.subSlot2 != null && !hasOccupiedSlot(slot.subSlot2);
-
-            if (subSlot1Unoccupied && subSlot2Unoccupied) {
-                slot.subSlot1 = null;
-                slot.subSlot2 = null;
+        private static void removeUnoccupiedSubSlots(Slot slot) {
+            while (slot != null) {
+                if (isLeafAndFree(slot.subSlot1) && isLeafAndFree(slot.subSlot2)) {
+                    slot.subSlot1 = null;
+                    slot.subSlot2 = null;
+                    slot = slot.parentSlot;
+                } else {
+                    break;
+                }
             }
         }
 
-        private static boolean hasOccupiedSlot(final Slot slot) {
-            if (slot == null) {
-                return false;
-            }
-            if (slot.occupied) {
-                return true;
-            }
-            return hasOccupiedSlot(slot.subSlot1) || hasOccupiedSlot(slot.subSlot2);
+        private static boolean isLeafAndFree(final Slot slot) {
+            return slot == null || (!slot.occupied && slot.subSlot1 == null && slot.subSlot2 == null);
         }
 
     }

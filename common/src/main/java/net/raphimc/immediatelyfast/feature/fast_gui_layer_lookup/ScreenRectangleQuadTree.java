@@ -137,10 +137,23 @@ public class ScreenRectangleQuadTree {
                 }
             }
             if (this.children != null) {
-                for (Node child : this.children) {
-                    if (child != null && child.intersects(bounds)) {
-                        return true;
-                    }
+                final long midX = this.x + this.size / 2;
+                final long midY = this.y + this.size / 2;
+                final boolean checkLeft = bounds.left() < midX;
+                final boolean checkRight = bounds.right() > midX;
+                final boolean checkTop = bounds.top() < midY;
+                final boolean checkBottom = bounds.bottom() > midY;
+                if (checkLeft && checkTop && this.children[0] != null && this.children[0].intersects(bounds)) {
+                    return true;
+                }
+                if (checkRight && checkTop && this.children[1] != null && this.children[1].intersects(bounds)) {
+                    return true;
+                }
+                if (checkLeft && checkBottom && this.children[2] != null && this.children[2].intersects(bounds)) {
+                    return true;
+                }
+                if (checkRight && checkBottom && this.children[3] != null && this.children[3].intersects(bounds)) {
+                    return true;
                 }
             }
             return false;
