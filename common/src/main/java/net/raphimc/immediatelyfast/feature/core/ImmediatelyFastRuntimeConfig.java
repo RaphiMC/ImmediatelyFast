@@ -25,6 +25,7 @@ public class ImmediatelyFastRuntimeConfig {
     public boolean avoid_redundant_framebuffer_switching;
     public boolean adaptive_unfocused_fps_limit;
     public boolean fast_text_width_cache;
+    public boolean fast_bidi_bypass;
 
     public ImmediatelyFastRuntimeConfig(final ImmediatelyFastConfig config) {
         this.font_atlas_resizing = config.font_atlas_resizing;
@@ -33,6 +34,7 @@ public class ImmediatelyFastRuntimeConfig {
         this.avoid_redundant_framebuffer_switching = config.avoid_redundant_framebuffer_switching;
         this.adaptive_unfocused_fps_limit = config.adaptive_unfocused_fps_limit;
         this.fast_text_width_cache = config.fast_text_width_cache;
+        this.fast_bidi_bypass = config.fast_bidi_bypass;
     }
 
     public boolean getBoolean(final String key, final boolean defaultValue) {
@@ -43,6 +45,7 @@ public class ImmediatelyFastRuntimeConfig {
             case "disable_avoid_redundant_framebuffer_switching", "avoid_redundant_framebuffer_switching" -> this.avoid_redundant_framebuffer_switching;
             case "adaptive_unfocused_fps_limit" -> this.adaptive_unfocused_fps_limit;
             case "fast_text_width_cache" -> this.fast_text_width_cache;
+            case "fast_bidi_bypass" -> this.fast_bidi_bypass;
             default -> defaultValue;
         };
     }

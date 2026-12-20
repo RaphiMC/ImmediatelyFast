@@ -38,6 +38,7 @@ public class ImmediatelyFastConfig {
     public int text_width_cache_size = 4096;
     public boolean telemetry_debug_overlay = true;
     public int telemetry_spike_threshold_ms = 33;
+    public boolean fast_bidi_bypass = true;
 
     // Experimental config values
     private String EXPERIMENTAL_INFO = "----- Experimental config values below (Rendering glitches may occur) -----";
@@ -65,6 +66,7 @@ public class ImmediatelyFastConfig {
             case "adaptive_unfocused_fps_limit" -> this.adaptive_unfocused_fps_limit;
             case "fast_text_width_cache" -> this.fast_text_width_cache;
             case "telemetry_debug_overlay" -> this.telemetry_debug_overlay;
+            case "fast_bidi_bypass" -> this.fast_bidi_bypass;
             case "experimental_disable_resource_pack_conflict_handling" -> this.experimental_disable_resource_pack_conflict_handling;
             case "experimental_sign_text_buffering" -> this.experimental_sign_text_buffering;
             case "debug_only_and_not_recommended_disable_mod_conflict_handling" -> this.debug_only_and_not_recommended_disable_mod_conflict_handling;

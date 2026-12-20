@@ -96,6 +96,9 @@ public class ImmediatelyFastMixinPlugin implements IMixinConfigPlugin {
         if (!ImmediatelyFast.config.fast_text_width_cache && (mixinName.equals("scrapedtv.MixinFont_WidthCache") || mixinName.equals("scrapedtv.MixinFontManager_ClearWidthCache"))) {
             return false;
         }
+        if (!ImmediatelyFast.config.fast_bidi_bypass && mixinName.equals("scrapedtv.MixinFont_FastBidi")) {
+            return false;
+        }
 
         if (packageName.startsWith("enhanced_batching.compat.iris") && PlatformService.INSTANCE.getModVersion("iris").isEmpty()) { // https://github.com/RaphiMC/ImmediatelyFast/issues/582
             return false;
