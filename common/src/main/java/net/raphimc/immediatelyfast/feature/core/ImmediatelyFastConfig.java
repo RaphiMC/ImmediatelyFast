@@ -32,6 +32,12 @@ public class ImmediatelyFastConfig {
     public boolean fix_slow_buffer_upload_on_apple_gpu = true;
     public boolean batch_animated_item_updates = true;
     public boolean fast_gui_layer_lookup = true;
+    public boolean adaptive_unfocused_fps_limit = true;
+    public int unfocused_fps_limit = 15;
+    public boolean fast_text_width_cache = true;
+    public int text_width_cache_size = 4096;
+    public boolean telemetry_debug_overlay = true;
+    public int telemetry_spike_threshold_ms = 33;
 
     // Experimental config values
     private String EXPERIMENTAL_INFO = "----- Experimental config values below (Rendering glitches may occur) -----";
@@ -56,6 +62,9 @@ public class ImmediatelyFastConfig {
             case "fix_slow_buffer_upload_on_apple_gpu" -> this.fix_slow_buffer_upload_on_apple_gpu;
             case "batch_animated_item_updates" -> this.batch_animated_item_updates;
             case "fast_gui_layer_lookup" -> this.fast_gui_layer_lookup;
+            case "adaptive_unfocused_fps_limit" -> this.adaptive_unfocused_fps_limit;
+            case "fast_text_width_cache" -> this.fast_text_width_cache;
+            case "telemetry_debug_overlay" -> this.telemetry_debug_overlay;
             case "experimental_disable_resource_pack_conflict_handling" -> this.experimental_disable_resource_pack_conflict_handling;
             case "experimental_sign_text_buffering" -> this.experimental_sign_text_buffering;
             case "debug_only_and_not_recommended_disable_mod_conflict_handling" -> this.debug_only_and_not_recommended_disable_mod_conflict_handling;
@@ -70,6 +79,9 @@ public class ImmediatelyFastConfig {
             case "font_atlas_size" -> this.font_atlas_size;
             case "map_atlas_size" -> this.map_atlas_size;
             case "experimental_sign_atlas_size" -> this.experimental_sign_atlas_size;
+            case "unfocused_fps_limit" -> this.unfocused_fps_limit;
+            case "text_width_cache_size" -> this.text_width_cache_size;
+            case "telemetry_spike_threshold_ms" -> this.telemetry_spike_threshold_ms;
             default -> defaultValue;
         };
     }

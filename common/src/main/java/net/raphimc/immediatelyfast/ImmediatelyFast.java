@@ -25,6 +25,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.raphimc.immediatelyfast.feature.core.ImmediatelyFastConfig;
 import net.raphimc.immediatelyfast.feature.core.ImmediatelyFastRuntimeConfig;
+import net.raphimc.immediatelyfast.feature.scrapedtv.RenderPerformanceTelemetry;
+import net.raphimc.immediatelyfast.feature.scrapedtv.TextWidthCache;
 import net.raphimc.immediatelyfast.feature.sign_text_buffering.SignTextCache;
 import net.raphimc.immediatelyfast.service.PlatformService;
 import org.lwjgl.system.MathUtil;
@@ -101,6 +103,8 @@ public class ImmediatelyFast {
         if (ImmediatelyFast.signTextCache != null) {
             ImmediatelyFast.signTextCache.clearCache();
         }
+        TextWidthCache.invalidateAll();
+        RenderPerformanceTelemetry.reset();
     }
 
     public static void loadConfig() {
@@ -127,6 +131,15 @@ public class ImmediatelyFast {
         if (!MathUtil.mathIsPoT(ImmediatelyFast.config.experimental_sign_atlas_size)) {
             LOGGER.warn("Sign atlas size " + ImmediatelyFast.config.experimental_sign_atlas_size + " is not a power of two! Rounding up to the next power of two.");
             ImmediatelyFast.config.experimental_sign_atlas_size = MathUtil.mathRoundPoT(ImmediatelyFast.config.experimental_sign_atlas_size);
+        }
+        if (ImmediatelyFast.config.unfocused_fps_limit < 1) {
+            ImmediatelyFast.config.unfocused_fps_limit = 15;
+        }
+        if (ImmediatelyFast.config.text_width_cache_size < 64) {
+            ImmediatelyFast.config.text_width_cache_size = 64;
+        }
+        if (ImmediatelyFast.config.telemetry_spike_threshold_ms < 1) {
+            ImmediatelyFast.config.telemetry_spike_threshold_ms = 33;
         }
 
         try {
