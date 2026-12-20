@@ -27,6 +27,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.raphimc.immediatelyfast.ImmediatelyFast;
 import net.raphimc.immediatelyfast.feature.batch_animated_item_updates.AnimatedItemAtlas;
 import net.raphimc.immediatelyfast.feature.map_atlas_generation.MapAtlas;
+import net.raphimc.immediatelyfast.feature.scrapedtv.AdaptiveFrameThrottle;
+import net.raphimc.immediatelyfast.feature.scrapedtv.RenderPerformanceTelemetry;
+import net.raphimc.immediatelyfast.feature.scrapedtv.TextWidthCache;
 import net.raphimc.immediatelyfast.injection.interfaces.IGuiRenderer;
 import net.raphimc.immediatelyfast.injection.interfaces.IMapTextureManager;
 
@@ -57,6 +60,21 @@ public class ImmediatelyFastDebugScreenEntry implements DebugScreenEntry {
         }
         if (ImmediatelyFast.signTextCache != null) {
             lines.add("Sign Text Cache: " + ImmediatelyFast.signTextCache.slotCache.size() + " entries");
+        }
+        if (ImmediatelyFast.config.telemetry_debug_overlay) {
+            final RenderPerformanceTelemetry.Snapshot snapshot = RenderPerformanceTelemetry.snapshot();
+            if (snapshot.sampleCount() > 0) {
+                lines.add(String.format("Frame Telemetry: %.2fms avg | %.2fms max | %.0f 1%%low | %d spikes", snapshot.averageFrameMs(), snapshot.maxFrameMs(), snapshot.onePercentLowFps(), snapshot.spikeCount()));
+            }
+        }
+        if (ImmediatelyFast.runtimeConfig.fast_text_width_cache) {
+            final long hits = TextWidthCache.getTotalHits();
+            final long total = hits + TextWidthCache.getTotalMisses();
+            final double hitRate = total > 0L ? (hits * 100.0D) / total : 0.0D;
+            lines.add(String.format("Text Width Cache: %.1f%% hit (%d/%d)", hitRate, hits, total));
+        }
+        if (AdaptiveFrameThrottle.isThrottled()) {
+            lines.add("Unfocused Throttle: " + AdaptiveFrameThrottle.getActiveLimit() + " FPS");
         }
         displayer.addToGroup(GROUP, lines);
     }

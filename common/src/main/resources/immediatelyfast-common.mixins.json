@@ -25,6 +25,10 @@
     "map_atlas_generation.MixinMapTextureManager_MapInstance",
     "print_additional_error_information.MixinGlDebug",
     "resource_pack_conflict_handling.MixinMinecraft",
+    "scrapedtv.MixinFontManager_ClearWidthCache",
+    "scrapedtv.MixinFont_WidthCache",
+    "scrapedtv.MixinFramerateLimitTracker",
+    "scrapedtv.MixinMinecraft_Telemetry",
     "sign_text_buffering.MixinAbstractSignRenderer",
     "sign_text_buffering.MixinSignText",
     "skip_text_translucency_sorting.MixinRenderTypes"

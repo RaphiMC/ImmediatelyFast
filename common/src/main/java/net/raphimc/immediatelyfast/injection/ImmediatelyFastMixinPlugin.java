@@ -87,6 +87,15 @@ public class ImmediatelyFastMixinPlugin implements IMixinConfigPlugin {
         if (!ImmediatelyFast.config.debug_only_print_additional_error_information && packageName.startsWith("print_additional_error_information")) {
             return false;
         }
+        if (!ImmediatelyFast.config.adaptive_unfocused_fps_limit && mixinName.equals("scrapedtv.MixinFramerateLimitTracker")) {
+            return false;
+        }
+        if (!ImmediatelyFast.config.telemetry_debug_overlay && mixinName.equals("scrapedtv.MixinMinecraft_Telemetry")) {
+            return false;
+        }
+        if (!ImmediatelyFast.config.fast_text_width_cache && (mixinName.equals("scrapedtv.MixinFont_WidthCache") || mixinName.equals("scrapedtv.MixinFontManager_ClearWidthCache"))) {
+            return false;
+        }
 
         if (packageName.startsWith("enhanced_batching.compat.iris") && PlatformService.INSTANCE.getModVersion("iris").isEmpty()) { // https://github.com/RaphiMC/ImmediatelyFast/issues/582
             return false;

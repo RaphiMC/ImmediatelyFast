@@ -23,12 +23,16 @@ public class ImmediatelyFastRuntimeConfig {
     public boolean map_atlas_generation;
     public boolean fix_slow_buffer_upload_on_apple_gpu;
     public boolean avoid_redundant_framebuffer_switching;
+    public boolean adaptive_unfocused_fps_limit;
+    public boolean fast_text_width_cache;
 
     public ImmediatelyFastRuntimeConfig(final ImmediatelyFastConfig config) {
         this.font_atlas_resizing = config.font_atlas_resizing;
         this.map_atlas_generation = config.map_atlas_generation;
         this.fix_slow_buffer_upload_on_apple_gpu = config.fix_slow_buffer_upload_on_apple_gpu;
         this.avoid_redundant_framebuffer_switching = config.avoid_redundant_framebuffer_switching;
+        this.adaptive_unfocused_fps_limit = config.adaptive_unfocused_fps_limit;
+        this.fast_text_width_cache = config.fast_text_width_cache;
     }
 
     public boolean getBoolean(final String key, final boolean defaultValue) {
@@ -37,6 +41,8 @@ public class ImmediatelyFastRuntimeConfig {
             case "map_atlas_generation" -> this.map_atlas_generation;
             case "disable_fast_buffer_upload", "fix_slow_buffer_upload_on_apple_gpu" -> this.fix_slow_buffer_upload_on_apple_gpu;
             case "disable_avoid_redundant_framebuffer_switching", "avoid_redundant_framebuffer_switching" -> this.avoid_redundant_framebuffer_switching;
+            case "adaptive_unfocused_fps_limit" -> this.adaptive_unfocused_fps_limit;
+            case "fast_text_width_cache" -> this.fast_text_width_cache;
             default -> defaultValue;
         };
     }
