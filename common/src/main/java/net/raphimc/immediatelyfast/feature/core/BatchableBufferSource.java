@@ -265,7 +265,13 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
             }
         }
 
-        if (!layer.translucent) {
+        boolean translucent = layer.translucent;
+        if (layer.name.equals("idlechatter_bubble_on_top")) { // https://github.com/RaphiMC/ImmediatelyFast/issues/605
+            // MixinForgeRenderTypes marks text as non-translucent, so skip the translucent offset for its background too.
+            translucent = false;
+        }
+
+        if (!translucent) {
             return order;
         } else {
             return 100_000_000 + order;
