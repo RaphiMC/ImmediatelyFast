@@ -15,7 +15,6 @@
     "core.MixinWindow",
     "core.compat.MixinShaderLoader",
     "core.compat.MixinShaderProgram",
-    "core.compat.MixinTextDisplayEntityRenderer",
     "core.compat.iris.MixinIris_ShadowRenderer",
     "core.compat.kupe.MixinKupe_FormattedCharSeqRenderer",
     "disable_error_checking.MixinGL11",
