@@ -212,7 +212,7 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
         final RenderSetup.TextureBinding textureBinding = renderType.state.textures.get("Sampler0");
         if (textureBinding != null) {
             final Identifier textureId = textureBinding.location();
-            if (renderType.name.startsWith("text") || renderType.name.startsWith("neoforge_text")) {
+            if (isTextRenderType(renderType)) {
                 // Draws vanilla text over custom font text
                 // Fixes https://github.com/RaphiMC/ImmediatelyFast/issues/81, https://github.com/RaphiMC/ImmediatelyFast/issues/287, https://github.com/RaphiMC/ImmediatelyFast/issues/288
                 if (textureId.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
@@ -236,6 +236,11 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
         } else {
             return ByteBufferBuilderPool.borrowBufferBuilder();
         }
+    }
+
+    private static boolean isTextRenderType(final RenderType renderType) {
+        return renderType.name.equals("text") || renderType.name.startsWith("text_")
+            || renderType.name.equals("neoforge_text") || renderType.name.startsWith("neoforge_text_");
     }
 
 }
