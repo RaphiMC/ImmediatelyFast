@@ -1,4 +1,5 @@
-* New optimization: Optimized GUI layer intersection lookup (Improves UI rendering performance. Most noticeable in complex screens and the F3 debug graphs)
-* New optimization: Batch animated GUI item atlas clears (~15% performance improvement when multiple different animated or enchanted items are on screen)
-* Fixed config file handle leak
-* Fixed exception when closing unused buffers
+* Improved compatibility with mods that use custom render buffers
+  * Fixed a crash with Re:Avaritia
+* Improved text render type detection to avoid treating unrelated render types as text
+
+This fix is a deeper change and may fix other graphical issues too. If you notice any new graphical issues, please report them on the issue tracker.
