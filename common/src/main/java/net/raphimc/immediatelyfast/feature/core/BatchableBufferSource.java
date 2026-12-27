@@ -35,6 +35,7 @@ import net.raphimc.immediatelyfast.ImmediatelyFast;
 import net.raphimc.immediatelyfast.util.IrisCompat;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
@@ -50,7 +51,7 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
     protected final Map<RenderType, ReferenceSet<BufferBuilder>> dynamicBuffers = IrisCompat.IRIS_LOADED ? new Object2ObjectLinkedOpenHashMap<>() : new Reference2ObjectLinkedOpenHashMap<>();
     protected final Set<RenderType> activeRenderTypes = IrisCompat.IRIS_LOADED ? new ObjectLinkedOpenHashSet<>() : new ReferenceLinkedOpenHashSet<>();
 
-    protected boolean drawDynamicBuffersFirst = false;
+    protected boolean hasDeferredDynamicBuffers = false;
 
     public BatchableBufferSource() {
         this(Object2ObjectSortedMaps.emptyMap());
@@ -66,41 +67,40 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
 
     @Override
     public VertexConsumer getBuffer(final RenderType renderType) {
-        if (!this.drawDynamicBuffersFirst) {
-            if (this.lastSharedType != null && this.lastSharedType != renderType && !this.fixedBuffers.containsKey(this.lastSharedType)) {
-                this.drawDynamicBuffersFirst = true;
-            }
-        }
-
         if (IrisCompat.IRIS_LOADED) {
             IrisCompat.skipExtension.set(!IrisCompat.isRenderingLevel.getAsBoolean());
         }
 
         final BufferBuilder bufferBuilder;
-        final boolean hasBufferForRenderType = renderType.canConsolidateConsecutiveGeometry() && this.dynamicBuffers.containsKey(renderType);
+        final boolean hasFixedBuffer = this.fixedBuffers.containsKey(renderType);
+        final boolean hasDynamicBuffer = renderType.canConsolidateConsecutiveGeometry() && this.dynamicBuffers.containsKey(renderType);
         if (!renderType.canConsolidateConsecutiveGeometry()) {
-            bufferBuilder = new BufferBuilder(this.getNextByteBufferBuilder(), renderType.mode(), renderType.format());
-            this.lastSharedType = renderType;
-        } else if (hasBufferForRenderType) {
+            bufferBuilder = new BufferBuilder(hasFixedBuffer ? ByteBufferBuilderPool.borrowBufferBuilder() : this.getNextByteBufferBuilder(), renderType.mode(), renderType.format());
+        } else if (hasDynamicBuffer) {
             bufferBuilder = this.dynamicBuffers.get(renderType).iterator().next();
-        } else if (this.fixedBuffers.containsKey(renderType)) {
+        } else if (hasFixedBuffer) {
             bufferBuilder = new BufferBuilder(this.fixedBuffers.get(renderType), renderType.mode(), renderType.format());
         } else {
             bufferBuilder = new BufferBuilder(this.getNextByteBufferBuilder(), renderType.mode(), renderType.format());
-            this.lastSharedType = renderType;
         }
 
         if (IrisCompat.IRIS_LOADED) {
             IrisCompat.skipExtension.set(false);
         }
 
-        if (hasBufferForRenderType) {
+        if (!hasFixedBuffer) {
+            if (this.lastSharedType != null && this.lastSharedType != renderType) {
+                this.hasDeferredDynamicBuffers = true;
+            }
+            this.lastSharedType = renderType;
+        }
+        if (hasDynamicBuffer) {
             if ((ImmediatelyFast.config.debug_only_use_last_usage_for_batch_ordering || renderType.name.contains("immediatelyfast:renderlast")) && this.activeRenderTypes.contains(renderType)) { // Fix for https://github.com/RaphiMC/ImmediatelyFast/issues/181
                 this.activeRenderTypes.remove(renderType);
                 this.activeRenderTypes.add(renderType);
             }
         } else {
-            this.dynamicBuffers.computeIfAbsent(renderType, k -> new ReferenceLinkedOpenHashSet<>()).add(bufferBuilder);
+            this.dynamicBuffers.computeIfAbsent(renderType, k -> new ReferenceLinkedOpenHashSet<>(1)).add(bufferBuilder);
             this.activeRenderTypes.add(renderType);
         }
 
@@ -110,12 +110,16 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
     @Override
     public void endLastBatch() {
         this.lastSharedType = null;
-        this.drawDynamicBuffersFirst = false;
+        this.endDeferredDynamicBuffers();
+    }
+
+    private void endDeferredDynamicBuffers() {
+        this.hasDeferredDynamicBuffers = false;
 
         int sortedRenderTypesLength = 0;
         final RenderType[] sortedRenderTypes = new RenderType[this.activeRenderTypes.size()];
         for (RenderType renderType : this.activeRenderTypes) {
-            if (!this.fixedBuffers.containsKey(renderType)) {
+            if (!renderType.equals(this.lastSharedType) && !this.fixedBuffers.containsKey(renderType)) {
                 sortedRenderTypes[sortedRenderTypesLength++] = renderType;
             }
         }
@@ -123,7 +127,7 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
             return;
         }
 
-        Arrays.sort(sortedRenderTypes, (t1, t2) -> Integer.compare(this.getRenderTypeOrder(t1), this.getRenderTypeOrder(t2)));
+        Arrays.sort(sortedRenderTypes, 0, sortedRenderTypesLength, Comparator.comparingInt(this::getRenderTypeOrder));
         for (int i = 0; i < sortedRenderTypesLength; i++) {
             this.endBatch(sortedRenderTypes[i]);
         }
@@ -144,8 +148,12 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
 
     @Override
     public void endBatch(final RenderType renderType) {
-        if (this.drawDynamicBuffersFirst) {
-            this.endLastBatch();
+        if (this.hasDeferredDynamicBuffers) {
+            if (renderType.equals(this.lastSharedType)) {
+                this.endLastBatch();
+            } else { // Keep the current shared buffer open because the caller may still write to it (https://github.com/RaphiMC/ImmediatelyFast/issues/576).
+                this.endDeferredDynamicBuffers();
+            }
         }
 
         this.drawDirect(renderType);
@@ -154,7 +162,7 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
     @Override
     public void close() {
         this.lastSharedType = null;
-        this.drawDynamicBuffersFirst = false;
+        this.hasDeferredDynamicBuffers = false;
 
         for (Set<BufferBuilder> buffers : this.dynamicBuffers.values()) {
             for (BufferBuilder bufferBuilder : buffers) {
@@ -200,10 +208,6 @@ public class BatchableBufferSource extends MultiBufferSource.BufferSource implem
     }
 
     protected int getRenderTypeOrder(final RenderType renderType) {
-        if (renderType == null) {
-            return Integer.MAX_VALUE;
-        }
-
         int order = 0;
         final RenderSetup.TextureBinding textureBinding = renderType.state.textures.get("Sampler0");
         if (textureBinding != null) {
