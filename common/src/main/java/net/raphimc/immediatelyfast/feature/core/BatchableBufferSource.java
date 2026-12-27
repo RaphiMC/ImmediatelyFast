@@ -36,6 +36,7 @@ import net.raphimc.immediatelyfast.ImmediatelyFast;
 import net.raphimc.immediatelyfast.compat.IrisCompat;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
@@ -67,41 +68,40 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
 
     @Override
     public VertexConsumer getBuffer(final RenderLayer layer) {
-        if (!this.drawFallbackLayersFirst) {
-            if (this.currentLayer != null && this.currentLayer != layer && !this.layerBuffers.containsKey(this.currentLayer)) {
-                this.drawFallbackLayersFirst = true;
-            }
-        }
-
         if (IrisCompat.IRIS_LOADED) {
             IrisCompat.skipExtension.set(!IrisCompat.isRenderingLevel.getAsBoolean());
         }
 
         final BufferBuilder bufferBuilder;
-        final boolean hasBufferForRenderLayer = layer.areVerticesNotShared() && this.pendingBuffers.containsKey(layer);
+        final boolean hasLayerBuffer = this.layerBuffers.containsKey(layer);
+        final boolean hasPendingBuffer = layer.areVerticesNotShared() && this.pendingBuffers.containsKey(layer);
         if (!layer.areVerticesNotShared()) {
-            bufferBuilder = new BufferBuilder(this.getNextBufferAllocator(), layer.getDrawMode(), layer.getVertexFormat());
-            this.currentLayer = layer;
-        } else if (hasBufferForRenderLayer) {
+            bufferBuilder = new BufferBuilder(hasLayerBuffer ? BufferAllocatorPool.borrowBufferAllocator() : this.getNextBufferAllocator(), layer.getDrawMode(), layer.getVertexFormat());
+        } else if (hasPendingBuffer) {
             bufferBuilder = this.pendingBuffers.get(layer).iterator().next();
-        } else if (this.layerBuffers.containsKey(layer)) {
+        } else if (hasLayerBuffer) {
             bufferBuilder = new BufferBuilder(this.layerBuffers.get(layer), layer.getDrawMode(), layer.getVertexFormat());
         } else {
             bufferBuilder = new BufferBuilder(this.getNextBufferAllocator(), layer.getDrawMode(), layer.getVertexFormat());
-            this.currentLayer = layer;
         }
 
         if (IrisCompat.IRIS_LOADED) {
             IrisCompat.skipExtension.set(false);
         }
 
-        if (hasBufferForRenderLayer) {
+        if (!hasLayerBuffer) {
+            if (this.currentLayer != null && this.currentLayer != layer) {
+                this.drawFallbackLayersFirst = true;
+            }
+            this.currentLayer = layer;
+        }
+        if (hasPendingBuffer) {
             if ((ImmediatelyFast.config.debug_only_use_last_usage_for_batch_ordering || layer.name.contains("immediatelyfast:renderlast")) && this.activeLayers.contains(layer)) { // Fix for https://github.com/RaphiMC/ImmediatelyFast/issues/181
                 this.activeLayers.remove(layer);
                 this.activeLayers.add(layer);
             }
         } else {
-            this.pendingBuffers.computeIfAbsent(layer, k -> new ReferenceLinkedOpenHashSet<>()).add(bufferBuilder);
+            this.pendingBuffers.computeIfAbsent(layer, k -> new ReferenceLinkedOpenHashSet<>(1)).add(bufferBuilder);
             this.activeLayers.add(layer);
         }
 
@@ -111,12 +111,16 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
     @Override
     public void drawCurrentLayer() {
         this.currentLayer = null;
+        this.drawDeferredFallbackLayers();
+    }
+
+    private void drawDeferredFallbackLayers() {
         this.drawFallbackLayersFirst = false;
 
         int sortedLayersLength = 0;
         final RenderLayer[] sortedLayers = new RenderLayer[this.activeLayers.size()];
         for (RenderLayer layer : this.activeLayers) {
-            if (!this.layerBuffers.containsKey(layer)) {
+            if (!layer.equals(this.currentLayer) && !this.layerBuffers.containsKey(layer)) {
                 sortedLayers[sortedLayersLength++] = layer;
             }
         }
@@ -124,7 +128,7 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
             return;
         }
 
-        Arrays.sort(sortedLayers, (l1, l2) -> Integer.compare(this.getLayerOrder(l1), this.getLayerOrder(l2)));
+        Arrays.sort(sortedLayers, 0, sortedLayersLength, Comparator.comparingInt(this::getLayerOrder));
         for (int i = 0; i < sortedLayersLength; i++) {
             this.draw(sortedLayers[i]);
         }
@@ -146,7 +150,11 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
     @Override
     public void draw(final RenderLayer layer) {
         if (this.drawFallbackLayersFirst) {
-            this.drawCurrentLayer();
+            if (layer.equals(this.currentLayer)) {
+                this.drawCurrentLayer();
+            } else { // Keep the current fallback buffer open because the caller may still write to it (https://github.com/RaphiMC/ImmediatelyFast/issues/576).
+                this.drawDeferredFallbackLayers();
+            }
         }
 
         this.drawDirect(layer);
@@ -201,10 +209,6 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
     }
 
     protected int getLayerOrder(final RenderLayer layer) {
-        if (layer == null) {
-            return Integer.MAX_VALUE;
-        }
-
         int order = 0;
         if (layer instanceof RenderLayer.MultiPhase multiPhase) {
             final Identifier textureId = multiPhase.getPhases().texture.getId().orElse(null);
