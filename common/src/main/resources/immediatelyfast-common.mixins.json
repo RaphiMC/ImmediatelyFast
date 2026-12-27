@@ -13,7 +13,6 @@
     "core.MixinVertexConsumerProvider",
     "core.MixinWindow",
     "core.compat.MixinGameRenderer",
-    "core.compat.MixinTextDisplayEntityRenderer",
     "disable_error_checking.MixinGL11",
     "fast_buffer_upload.MixinVertexBuffer",
     "fast_text_lookup.MixinFontManager",

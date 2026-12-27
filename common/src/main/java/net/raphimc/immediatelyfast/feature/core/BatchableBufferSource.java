@@ -235,7 +235,7 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
                     }
                 } else if (textureId.equals(TexturedRenderLayers.ARMOR_TRIMS_ATLAS_TEXTURE)) {
                     order = 1;
-                } else if (layer.name.startsWith("text") || layer.name.startsWith("neoforge_text") || layer.name.startsWith("forge_text")) {
+                } else if (isTextLayer(layer)) {
                     // Draws vanilla text over custom font layers
                     // Fixes https://github.com/RaphiMC/ImmediatelyFast/issues/81, https://github.com/RaphiMC/ImmediatelyFast/issues/287, https://github.com/RaphiMC/ImmediatelyFast/issues/288
                     if (textureId.getNamespace().equals("minecraft")) {
@@ -266,9 +266,8 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
         }
 
         boolean translucent = layer.translucent;
-        if (layer.name.equals("idlechatter_bubble_on_top")) { // https://github.com/RaphiMC/ImmediatelyFast/issues/605
-            // MixinForgeRenderTypes marks text as non-translucent, so skip the translucent offset for its background too.
-            translucent = false;
+        if (!translucent && isTextLayer(layer)) {
+            translucent = true; // Text layers should be ordered as translucent, even if they are marked as non-translucent by ImmediatelyFast's mixins
         }
 
         if (!translucent) {
@@ -276,6 +275,12 @@ public class BatchableBufferSource extends VertexConsumerProvider.Immediate impl
         } else {
             return 100_000_000 + order;
         }
+    }
+
+    private static boolean isTextLayer(final RenderLayer layer) {
+        return layer.name.equals("text") || layer.name.startsWith("text_")
+            || layer.name.equals("forge_text") || layer.name.startsWith("forge_text_")
+            || layer.name.equals("neoforge_text") || layer.name.startsWith("neoforge_text_");
     }
 
 }
